@@ -1,7 +1,19 @@
 use Test;
 use URI;
+use IETF::RFC_Grammar::URI;
 
-plan 21;
+plan 22;
+
+subtest {
+    my $ref = '//me@example.org:8080/path?q#frag';
+    my $uri = URI.new($ref);
+    nok $uri.has-scheme, 'no scheme';
+    is $uri.authority, 'me@example.org:8080', 'authority follows the two slashes';
+    is $uri.path, '/path', 'path starts after the authority';
+    is ~$uri, $ref, 'network-path reference round trips';
+    ok IETF::RFC_Grammar::URI.parse('//example.org', :rule<TOP-non-empty>),
+        'the non-empty rule accepts an authority without a path';
+}, 'network-path references';
 
 my $u = URI.new('foo://me@localhost:4321');
 

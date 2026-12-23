@@ -18,7 +18,7 @@ token relative-ref      {
     <relative-part> [ '?' <query> ]? [ '#' <fragment> ]?
 };
 token relative-part     {
-    | <?[/]> '//' <authority> <path-abempty>
+    | '//' <authority> <path-abempty>
     | <path-absolute>
     | <path-noscheme>
     | <path-empty>
@@ -28,7 +28,7 @@ token relative-ref-non-empty      {
     <relative-part-non-empty> [ '?' <query> ]? [ '#' <fragment> ]?
 };
 token relative-part-non-empty     {
-    | <?[/]> '//' <authority> <path-abempty>
+    | '//' <authority> <path-abempty>
     | <path-absolute>
     | <path-noscheme>
 };
