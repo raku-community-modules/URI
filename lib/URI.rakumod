@@ -69,8 +69,8 @@ has Bool $.match-prefix = False;
 has Path $.path = Path.new;
 has Scheme $.scheme = '';
 has Authority $.authority is rw;
-has Query $.query = Query.new('');
-has Fragment $.fragment is rw = '';
+has Query $.query = Query.new;
+has Fragment $!fragment;
 has %!query-form; # cache query-form
 
 method parse(URI:D: Str() $str, Bool :$match-prefix = $!match-prefix) {
@@ -83,8 +83,8 @@ method parse(URI:D: Str() $str, Bool :$match-prefix = $!match-prefix) {
     $!scheme    = '';
     $!authority = Nil;
     $!path      = Path.new;
-    $!query.query('');
-    $!fragment  = '';
+    $!query.query(Nil);
+    $!fragment  = Nil;
 
     $!match-prefix = $match-prefix;
     if $!match-prefix {
@@ -138,6 +138,12 @@ method has-scheme(URI:D: --> Bool:D ) {
 }
 method has-authority(URI:D: --> Bool:D ) {
     $!authority.defined;
+}
+method has-query(URI:D: --> Bool:D ) {
+    $!query.has-query;
+}
+method has-fragment(URI:D: --> Bool:D ) {
+    $!fragment.defined;
 }
 
 my regex path-authority {
@@ -373,6 +379,11 @@ multi method query(URI:D: Str() $new --> URI::Query:D ) {
     $!query
 }
 
+multi method query(URI:D: Nil --> URI::Query:D ) {
+    $!query.query(Nil);
+    $!query
+}
+
 multi method query(URI:D: *@new, *%bad --> URI::Query:D ) {
     warn 'The query was passed values as named arguments which are ignored. Did you mean to make sure your pairs were quoted or passed in a list instead?' if %bad;
 
@@ -392,13 +403,20 @@ method query_form() is DEPRECATED("method query")  {
 }
 
 method path-query(URI:D: --> Str:D ) {
-    $.query ?? "$.path?$.query" !! "$.path"
+    $.has-query ?? "$.path?$.query" !! "$.path"
 }
 
 method path_query { $.path-query } #artifact form
 
-multi method fragment(URI:D: --> Fragment ) { return-rw $!fragment }
+multi method fragment(URI:D: --> Fragment ) is rw {
+    # Reading a missing fragment must still return '' without setting it.
+    Proxy.new(
+        FETCH => -> $ { $!fragment // '' },
+        STORE => -> $, $value { $!fragment = $value },
+    )
+}
 multi method fragment(URI:D: Str() $new --> Fragment ) { $!fragment = $new }
+multi method fragment(URI:D: Nil --> Fragment ) { $!fragment = Nil; '' }
 
 method frag(URI:D:) { $.fragment }
 
@@ -406,15 +424,13 @@ method !gister(
     :$scheme = $.scheme,
     :$authority = $.authority,
     :$path = $.path,
-    :$query = $.query,
-    :$fragment = $.fragment,
 ) {
     my Str $s;
     $s ~= "$scheme:"     if $scheme;
     $s ~= "//$authority" if $authority;
     $s ~= $path;
-    $s ~= "?$query"      if $query;
-    $s ~= "#$fragment"   if $fragment;
+    $s ~= "?$.query"     if $.has-query;
+    $s ~= "#$!fragment"  if $.has-fragment;
     $s;
 }
 
