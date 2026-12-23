@@ -3,7 +3,7 @@ use Test;
 use URI;
 use IETF::RFC_Grammar::URI;
 
-plan 6;
+plan 8;
 
 ok URI.new(uri=>''), "Empty URI is OK";
 ok URI.new(uri=>'http:'), "Scheme-only URI is OK";
@@ -12,6 +12,35 @@ nok 'foo' ~~ IETF::RFC_Grammar::URI.new().TOP-non-empty, "TOP-non-empty works";
 ok '#foo' ~~ IETF::RFC_Grammar::URI.new().URI-reference, "Relative URIs work";
 ok '' ~~ IETF::RFC_Grammar::URI.new().path-abempty, "path-abempty work";
 nok 'foo:bar_baz' ~~ IETF::RFC_Grammar::URI.new().absolute-URI,
-        "absolute-URI covered"
+        "absolute-URI covered";
+
+subtest {
+    my $u = URI.new('https://example.org/path?#');
+    ok $u.has-query, 'empty query is present';
+    ok $u.has-fragment, 'empty fragment is present';
+    is $u.path-query, '/path?', 'path-query keeps the question mark';
+    is ~$u, 'https://example.org/path?#', 'both delimiters survive';
+
+    $u.parse('/path');
+    nok $u.has-query, 'reparsing clears the query';
+    nok $u.has-fragment, 'reparsing clears the fragment';
+    is ~$u.query, '', 'missing query still stringifies to an empty string';
+    is $u.fragment, '', 'missing fragment still returns an empty string';
+    is ~$u, '/path', 'reading missing components does not add delimiters';
+}, 'empty and absent components';
+
+subtest {
+    my $u = URI.new('?');
+    is ~$u, '?', 'query-only reference';
+    $u.fragment = '';
+    is ~$u, '?#', 'assign an empty fragment';
+    $u.query(Nil);
+    is ~$u, '#', 'remove the query';
+    $u.fragment(Nil);
+    $u.query('');
+    is ~$u, '?', 'set an empty query';
+    $u.query<foo> = 'bar';
+    is ~$u, '?foo=bar', 'edit the query through its pairs';
+}, 'updating empty components';
 
 # vim: expandtab shiftwidth=4

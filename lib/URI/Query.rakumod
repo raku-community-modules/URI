@@ -82,7 +82,7 @@ multi method new(Str() $query, :$hash-format = Lists) {
     self.new(:$query, :$hash-format);
 }
 
-submethod BUILD(:$!query = '', :@!query-form, :$!hash-format = Lists) {
+submethod BUILD(:$!query = Nil, :@!query-form, :$!hash-format = Lists) {
     die "When calling URI::Query.new set either :query or :query-form, but not both."
         if @!query-form and $!query;
 
@@ -170,8 +170,15 @@ method Bool(URI::Query:D: |c) { @!query-form.Bool }
 method Int(URI::Query:D: |c) { @!query-form.Int }
 method Numeric(URI::Query:D: |c) { @!query-form.Numeric }
 
+method has-query(URI::Query:D: --> Bool:D) {
+    $!query.defined || @!query-form.Bool
+}
+
 multi method query(URI::Query:D:) {
     return $!query with $!query;
+    # Caching '' here would turn an absent query into an explicit '?'.
+    return '' unless @!query-form;
+
     $!query = @!query-form.grep({ .defined }).map({
         if .value eqv True {
             "{uri-escape(.key)}="
@@ -193,6 +200,12 @@ multi method query(URI::Query:D: Str() $new) {
     $!query = $new;
     @!query-form = split-query($!query);
     $!query;
+}
+
+multi method query(URI::Query:D: Nil) {
+    $!query = Nil;
+    @!query-form = ();
+    ''
 }
 
 multi method query-form(URI::Query:D:) { @!query-form }

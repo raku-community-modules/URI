@@ -503,12 +503,13 @@ want the path to start with a slash.
 
 multi method query(URI:D:--> URI::Query:D)
 multi method query(URI:D: Str() $new--> URI::Query:D)
+multi method query(URI:D: Nil--> URI::Query:D)
 multi method query(URI:D: *@new--> URI::Query:D)
 
 =end code
 
-Accesses or updates the query associated with the URI. This is returns
-as a C<URI::Query> object. This will always be defined, but may be empty.
+Returns a C<URI::Query> object even when the URI has no query.
+Use C<.query('')> to set an empty query and C<.query(Nil)> to remove it.
 
 When passed a string, the string will be parsed using C<split-query>
 and the query object will be updated. When passed a list, the list
@@ -516,6 +517,12 @@ of C<Pair>s given will be used to setup a new query that way.
 
 When the list form is used, any named parameters passed will be ignored
 (they will not be used to fill the query) and a warning will be issued.
+
+=head2 method has-query
+
+Returns C<True> if the URI contains a query, including an empty one.
+For example, C<URI.new('/path?').has-query> is true and
+C<URI.new('/path').has-query> is false.
 
 =head2 method path-query
 
@@ -525,8 +532,8 @@ method path-query(URI:D:--> Str:D)
 
 =end code
 
-Returns the path and query as a string joined by a question mark ("?").
-It will return just the path as a string if the query is empty.
+Returns the path followed by C<?> and the query when present.
+An empty query retains the question mark. An absent query returns just the path.
 
 =head2 method fragment
 
@@ -534,11 +541,18 @@ It will return just the path as a string if the query is empty.
 
 multi method fragment(URI:D:--> URI::Fragment:D)
 multi method fragment(URI:D: Str() $new--> URI::Fragment:D)
+multi method fragment(URI:D: Nil--> URI::Fragment:D)
 
 =end code
 
-Returns the URI fragment, which is always defined, but may be an empty
-string. If passed a value, it will set the fragment.
+Returns the URI fragment or an empty string if the fragment is absent.
+Use C<.fragment('')> to set an empty fragment and C<.fragment(Nil)> to remove it.
+
+=head2 method has-fragment
+
+Returns C<True> if the URI contains a fragment, including an empty one.
+For example, C<URI.new('/path#').has-fragment> is true and
+C<URI.new('/path').has-fragment> is false.
 
 =head2 method gist
 
@@ -891,13 +905,15 @@ description of each mode.
 
 method query(Query:D:--> URI::Query::ValidQuery:D)
 method query(Query:D: Str() $new--> URI::Query::ValidQuery:D)
+method query(Query:D: Nil--> URI::Query::ValidQuery:D)
 
 =end code
 
 This method returns the string representation of the URI query
 component. When passed a string, it will replace the query with
 the new value and will use C<split-query> to parse that query
-into an array of C<Pair>s.
+into an array of C<Pair>s. Passing C<Nil> removes the query.
+Use C<.has-query> to distinguish an empty query from an absent one.
 
 The primary representation of the queryo object is the value returned
 by C<query-form>. The C<query> is cached to keep the value stored in
